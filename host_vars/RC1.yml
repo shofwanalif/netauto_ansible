@@ -1,0 +1,11 @@
+---
+device_hostname: RC1
+router_id: 10.255.255.2
+uplink_default_iface: ether2
+uplink_iface_name: to-RP
+uplink_ip: 10.10.1.2/30
+uplink_network: 10.10.1.0/30
+lan_default_iface: ether3
+lan_iface_name: to-SW-C1
+lan_ip: 192.168.1.1/24
+lan_network: 192.168.1.0/24

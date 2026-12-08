@@ -1,0 +1,9 @@
+---
+device_hostname: SW-C1
+uplink_iface: Ethernet0/1
+uplink_desc: to-RC1
+vlan_id: 10
+vlan_name: DATA_C1
+svi_ip: 192.168.1.2
+svi_mask: 255.255.255.0
+default_gateway: 192.168.1.1

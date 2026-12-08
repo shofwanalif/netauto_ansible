@@ -1,0 +1,71 @@
+---
+# PLAY 1: ROUTER PUSAT (MIKROTIK)
+- name: Konfigurasi Router Pusat
+  hosts: router_pusat
+  gather_facts: false
+  tasks:
+    - name: Atur hostname dan OSPF instance/area pada Router Pusat
+      community.routeros.command:
+        commands:
+          - '/system identity set name={{ device_hostname }}'
+          - '/routing ospf instance add name=ospf-v2 version=2 router-id={{ router_id }}'
+          - '/routing ospf area add name=backbone area-id=0.0.0.0 instance=ospf-v2'
+
+    - name: Atur penamaan antarmuka, IP point-to-point, dan OSPF tiap cabang
+      community.routeros.command:
+        commands:
+          - '/interface ethernet set [find default-name={{ item.default_iface }}] name={{ item.iface_name }}'
+          - '/ip address add address={{ item.ip_address }} interface={{ item.iface_name }}'
+          - '/routing ospf interface-template add area=backbone networks={{ item.ospf_network }}'
+      loop: '{{ links }}'
+
+# PLAY 2: ROUTER CABANG (MIKROTIK)
+- name: Konfigurasi Router Cabang
+  hosts: router_cabang
+  gather_facts: false
+  tasks:
+    - name: Atur identitas, penamaan antarmuka, IP, dan OSPF pada Router Cabang
+      community.routeros.command:
+        commands:
+          - '/system identity set name={{ device_hostname }}'
+          - '/interface ethernet set [find default-name={{ uplink_default_iface }}] name={{ uplink_iface_name }}'
+          - '/interface ethernet set [find default-name={{ lan_default_iface }}] name={{ lan_iface_name }}'
+          - '/ip address add address={{ uplink_ip }} interface={{ uplink_iface_name }}'
+          - '/ip address add address={{ lan_ip }} interface={{ lan_iface_name }}'
+          - '/routing ospf instance add name=ospf-v2 version=2 router-id={{ router_id }}'
+          - '/routing ospf area add name=backbone area-id=0.0.0.0 instance=ospf-v2'
+          - '/routing ospf interface-template add area=backbone networks={{ uplink_network }}'
+          - '/routing ospf interface-template add area=backbone networks={{ lan_network }}'
+
+# PLAY 3: SWITCH CABANG (CISCO IOS)
+- name: Konfigurasi Switch Cabang
+  hosts: switch_cabang
+  gather_facts: false
+  tasks:
+    - name: Atur hostname dan default gateway pada Switch Cabang
+      cisco.ios.ios_config:
+        lines:
+          - 'hostname {{ device_hostname }}'
+          - 'ip default-gateway {{ default_gateway }}'
+
+    - name: Buat VLAN data pada Switch Cabang
+      cisco.ios.ios_config:
+        parents: 'vlan {{ vlan_id }}'
+        lines:
+          - 'name {{ vlan_name }}'
+
+    - name: Atur penamaan antarmuka dan access port ke router cabang
+      cisco.ios.ios_config:
+        parents: 'interface {{ uplink_iface }}'
+        lines:
+          - 'description {{ uplink_desc }}'
+          - 'switchport mode access'
+          - 'switchport access vlan {{ vlan_id }}'
+          - 'no shutdown'
+
+    - name: Atur alamat IP pada SVI VLAN data
+      cisco.ios.ios_config:
+        parents: 'interface vlan {{ vlan_id }}'
+        lines:
+          - 'ip address {{ svi_ip }} {{ svi_mask }}'
+          - 'no shutdown'

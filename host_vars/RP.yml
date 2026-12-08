@@ -1,0 +1,8 @@
+---
+device_hostname: RP
+router_id: 10.255.255.1
+links:
+  - default_iface: ether2
+    iface_name: to-RC1
+    ip_address: 10.10.1.1/30
+    ospf_network: 10.10.1.0/30
